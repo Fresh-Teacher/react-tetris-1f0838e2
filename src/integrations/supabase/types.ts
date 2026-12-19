@@ -14,7 +14,25 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      tetris_saved_games: {
+        Row: {
+          id: string
+          state: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          state: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          state?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
