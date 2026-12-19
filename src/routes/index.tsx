@@ -168,10 +168,14 @@ function TetrisGame() {
     [play, wipe, !!game.piece],
   );
   useEffect(() => {
-    const resize = () => setSize({ width: window.innerWidth, height: window.innerHeight });
+    const resize = () => setSize({
+      width: window.visualViewport?.width ?? window.innerWidth,
+      height: window.visualViewport?.height ?? window.innerHeight,
+    });
     resize();
     setReady(true);
     window.addEventListener("resize", resize);
+    window.visualViewport?.addEventListener("resize", resize);
     const clockTimer = setInterval(
       () =>
         setClock(new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })),
@@ -179,6 +183,7 @@ function TetrisGame() {
     );
     return () => {
       window.removeEventListener("resize", resize);
+      window.visualViewport?.removeEventListener("resize", resize);
       clearInterval(clockTimer);
       stopHeld();
     };
@@ -236,18 +241,10 @@ function TetrisGame() {
       if (e.detail === 0) send(action);
     },
   });
-  const scale = size.height / size.width < 1.5 ? size.height / 960 : size.width / 640;
-  const filling = size.height / size.width < 1.5 ? 0 : (size.height - 960 * scale) / scale / 3;
-  const appStyle = {
-    transform: `scale(${scale})`,
-    ...(filling
-      ? {
-          paddingTop: Math.floor(filling) + 42,
-          paddingBottom: Math.floor(filling),
-          marginTop: Math.floor(-480 - filling * 1.5),
-        }
-      : {}),
-  };
+  // Fit the original 640 × 960 console in both axes, leaving a small safe margin.
+  const scale = Math.min(size.width / 640, size.height / 960) * 0.96;
+  const filling = 0;
+  const appStyle = { transform: `scale(${scale})` };
   const numbers = (value: number, length = 6) => (
     <div className="iHKP" aria-label={String(value)}>
       {String(value)
