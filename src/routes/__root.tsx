@@ -83,10 +83,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "T E T R I S" },
-      { name: "description", content: "The classic handheld Tetris game with keyboard and touch controls." },
+      {
+        name: "description",
+        content: "The classic handheld Tetris game with keyboard and touch controls.",
+      },
       { name: "author", content: "chvin" },
       { property: "og:title", content: "T E T R I S" },
-      { property: "og:description", content: "The classic handheld Tetris game with keyboard and touch controls." },
+      {
+        property: "og:description",
+        content: "The classic handheld Tetris game with keyboard and touch controls.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -114,11 +120,15 @@ declare module "@tanstack/react-router" {
 }
 
 function RootShell({ children }: { children: ReactNode }) {
-  const importedDocument = useImportedMatches({ select: matches => matches.at(-1)?.staticData.importedDocument });
+  const importedDocument = useImportedMatches({
+    select: (matches) => matches.at(-1)?.staticData.importedDocument,
+  });
   return (
     <html lang="en" {...importedDocument?.html}>
       <head>
-        <style href="site-import-inline" precedence="imported-inline">{"@layer imported-inline;"}</style>
+        <style href="site-import-inline" precedence="imported-inline">
+          {"@layer imported-inline;"}
+        </style>
         <HeadContent />
       </head>
       <body {...importedDocument?.body}>
