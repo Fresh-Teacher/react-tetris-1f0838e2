@@ -1,6 +1,6 @@
 # Current work
-- Playable Tetris import, keyboard and touch controls: verified.
-- Original desktop/phone appearance and sound assets: verified.
-- Private saved-game restoration and gameplay tests: verified.
+- Arcade portal with the existing Tetris game: in progress.
+- Embedded player, fullscreen, and search/category navigation: in progress.
+- Desktop/phone checks and regression tests: pending.
 
-Fidelity notes: idle sprite timing is simplified; original alternating last-round score display is not reproduced.
+Outside games are intentionally excluded: the user chose Tetris for now.
