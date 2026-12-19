@@ -6,29 +6,25 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { act, blank, initialGame, visibleBoard, SHAPES, SPEEDS, type Action } from "../lib/tetris";
 import audioAsset from "../lib/tetris-audio.asset.json";
 import capturedCSS from "../styles/site.css?raw";
-import { ArcadePortal } from "../components/arcade-portal";
-import { z } from "zod";
 
 const savedGameOptions = () =>
   queryOptions({ queryKey: ["tetris-game"], queryFn: () => loadGame(), staleTime: Infinity });
 
 export const Route = createFileRoute("/")({
-  validateSearch: z.object({ game: z.string().optional(), play: z.string().optional(), q: z.string().optional(), category: z.string().optional() }),
-  loaderDeps: ({ search }) => ({ game: search.game }),
-  head: ({ match }) => ({
+  head: () => ({
     meta: [
-      { title: match.search.game === "tetris" ? "T E T R I S" : "Sidequest — Your next play starts here" },
+      { title: "T E T R I S" },
       {
         name: "description",
-        content: "Your little escape. Play classic Tetris in the Sidequest arcade, right in your browser.",
+        content: "The classic handheld Tetris game. Play with arrow keys or touch controls.",
       },
-      { property: "og:title", content: "Sidequest Arcade" },
-      { property: "og:description", content: "Take a little break. Play classic Tetris right in your browser." },
+      { property: "og:title", content: "T E T R I S" },
+      { property: "og:description", content: "Play the classic handheld Tetris game." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  loader: ({ context, deps }) => deps.game === "tetris" ? context.queryClient.ensureQueryData(savedGameOptions()) : null,
+  loader: ({ context }) => context.queryClient.ensureQueryData(savedGameOptions()),
   component: Index,
   errorComponent: ({ reset }) => (
     <main style={{ padding: 24 }}>
@@ -40,11 +36,6 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const search = Route.useSearch();
-  return search.game === "tetris" ? <TetrisGame /> : <ArcadePortal />;
-}
-
-function TetrisGame() {
   const { data: saved } = useSuspenseQuery(savedGameOptions());
   const [game, setGame] = useState(() => saved ?? initialGame());
   const save = useServerFn(saveGame);
@@ -168,14 +159,10 @@ function TetrisGame() {
     [play, wipe, !!game.piece],
   );
   useEffect(() => {
-    const resize = () => setSize({
-      width: window.visualViewport?.width ?? window.innerWidth,
-      height: window.visualViewport?.height ?? window.innerHeight,
-    });
+    const resize = () => setSize({ width: window.innerWidth, height: window.innerHeight });
     resize();
     setReady(true);
     window.addEventListener("resize", resize);
-    window.visualViewport?.addEventListener("resize", resize);
     const clockTimer = setInterval(
       () =>
         setClock(new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })),
@@ -183,7 +170,6 @@ function TetrisGame() {
     );
     return () => {
       window.removeEventListener("resize", resize);
-      window.visualViewport?.removeEventListener("resize", resize);
       clearInterval(clockTimer);
       stopHeld();
     };
@@ -241,10 +227,18 @@ function TetrisGame() {
       if (e.detail === 0) send(action);
     },
   });
-  // Fit the original 640 × 960 console in both axes, leaving a small safe margin.
-  const scale = Math.min(size.width / 640, size.height / 960) * 0.96;
-  const filling = 0;
-  const appStyle = { transform: `scale(${scale})` };
+  const scale = size.height / size.width < 1.5 ? size.height / 960 : size.width / 640;
+  const filling = size.height / size.width < 1.5 ? 0 : (size.height - 960 * scale) / scale / 3;
+  const appStyle = {
+    transform: `scale(${scale})`,
+    ...(filling
+      ? {
+          paddingTop: Math.floor(filling) + 42,
+          paddingBottom: Math.floor(filling),
+          marginTop: Math.floor(-480 - filling * 1.5),
+        }
+      : {}),
+  };
   const numbers = (value: number, length = 6) => (
     <div className="iHKP" aria-label={String(value)}>
       {String(value)
