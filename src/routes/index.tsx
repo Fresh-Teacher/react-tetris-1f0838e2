@@ -30,6 +30,8 @@ function Index() {
   const [clock, setClock] = useState("00:00");
   const [wipe, setWipe] = useState<number | null>(saved?.piece ? null : 0);
   const [resetSequence, setResetSequence] = useState(0);
+  const [dropping, setDropping] = useState(false);
+  useEffect(() => {if(!dropping)return;const timer=setTimeout(()=>setDropping(false),100);return ()=>clearTimeout(timer);},[dropping]);
   useEffect(() => {
     if (game.piece) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {setWipe(null); return;}
@@ -41,16 +43,24 @@ function Index() {
   const buffer = useRef<AudioBuffer | null>(null);
   const held = useRef<ReturnType<typeof setInterval> | null>(null);
   const stopHeld = useCallback(() => { if (held.current) clearInterval(held.current); held.current = null; }, []);
-  const play = useCallback((action: Action) => {
+  const startPlayed = useRef(false);
+  const previousEffectGame = useRef(game);
+  const play = useCallback((action: Action | "clear" | "gameover" | "start") => {
     if (!game.sound || action === "tick" || action === "sound" || action === "pause" || action === "reset") return;
     if (!context.current) context.current = new AudioContext();
     const ctx = context.current;
     void ctx.resume();
-    const emit = (buf: AudioBuffer) => { const source = ctx.createBufferSource(); source.buffer = buf; source.connect(ctx.destination); const offset = action === "drop" ? 1.2558 : action === "rotate" ? 2.2471 : 2.9088; source.start(0, offset, action === "drop" ? 0.3546 : 0.1); };
+    const emit = (buf: AudioBuffer) => { const source = ctx.createBufferSource(); source.buffer = buf; source.connect(ctx.destination); const offset = action === "clear" ? 0 : action === "gameover" ? 8.1276 : action === "start" ? 3.7202 : action === "drop" ? 1.2558 : action === "rotate" ? 2.2471 : 2.9088; const duration = action === "clear" ? 0.7675 : action === "gameover" ? 1.1437 : action === "start" ? 3.6224 : action === "drop" ? 0.3546 : 0.1; source.start(0, offset, duration); };
     if (buffer.current) emit(buffer.current);
     else void fetch(audioAsset.url).then(r => r.arrayBuffer()).then(bytes => ctx.decodeAudioData(bytes)).then(buf => { buffer.current = buf; emit(buf); }).catch(() => {});
   }, [game.sound]);
-  const send = useCallback((action: Action) => { if(wipe !== null) return; play(action); if(action === "reset")setResetSequence(n=>n+1); setGame(g => act(g, action)); }, [play, wipe]);
+  useEffect(() => {
+    const previous=previousEffectGame.current; previousEffectGame.current=game;
+    if(game.lines>previous.lines)play("clear");
+    if(game.over && !previous.over)play("gameover");
+    if(game.piece && !previous.piece && !startPlayed.current){startPlayed.current=true;play("start");}
+  }, [game,play]);
+  const send = useCallback((action: Action) => { if(wipe !== null) return; play(action); if(action === "drop" && game.piece)setDropping(true); if(action === "reset")setResetSequence(n=>n+1); setGame(g => act(g, action)); }, [play, wipe, !!game.piece]);
   useEffect(() => {
     const resize = () => setSize({ width: window.innerWidth, height: window.innerHeight });
     resize(); setReady(true);
@@ -78,7 +88,7 @@ function Index() {
       {saveError && <p role="status" className="save-warning">Your game could not be saved. Keep playing and try again.</p>}
       <div id="root" data-testid="tetris-ready" data-ready={ready && wipe === null} data-status={game.paused ? "paused" : game.piece ? "playing" : game.over ? "over" : "ready"} data-score={game.score} data-sound={game.sound}>
         <div className="_3Lk6 bg-none [background-position:0%_0%] [background-size:auto_auto] [background-repeat:repeat] [background-origin:padding-box] [background-clip:border-box] [background-attachment:scroll] bg-[#efcc19] " style={appStyle}>
-          <div className="_1fjB">
+          <div className="_1fjB" style={{transform:dropping ? "translateY(5px)" : "none"}}>
             <div className="_2OLA">
               <div className="DOXx overflow-hidden">
                 <span className="l _1xND bg-none [background-position:0%_0%] [background-size:auto_auto] [background-repeat:repeat] [background-origin:padding-box] [background-clip:border-box] [background-attachment:scroll] bg-black block float-left overflow-hidden" style={{ width: "40px" }} />
