@@ -1,16 +1,30 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { queryOptions, useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { loadGame, saveGame } from "../lib/tetris-save.functions";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { act, initialGame, visibleBoard, SHAPES, SPEEDS, type Action } from "../lib/tetris";
 import audioAsset from "../lib/tetris-audio.asset.json";
 import capturedCSS from "../styles/site.css?raw";
 
+const savedGameOptions = () => queryOptions({queryKey:["tetris-game"],queryFn:() => loadGame(),staleTime:Infinity});
+
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [{ title: "T E T R I S" }, { name: "description", content: "The classic handheld Tetris game. Play with arrow keys or touch controls." }, { property: "og:title", content: "T E T R I S" }, { property: "og:description", content: "Play the classic handheld Tetris game." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  loader: ({context}) => context.queryClient.ensureQueryData(savedGameOptions()),
   component: Index,
+  errorComponent: ({reset}) => <main style={{padding:24}}><p>Saved game could not be loaded.</p><button onClick={reset}>Try again</button></main>,
+  notFoundComponent: () => <p>Game not found.</p>,
 });
 
 function Index() {
-  const [game, setGame] = useState(initialGame);
+  const {data: saved} = useSuspenseQuery(savedGameOptions());
+  const [game, setGame] = useState(() => saved ?? initialGame());
+  const save = useServerFn(saveGame);
+  const {mutate, isError: saveError} = useMutation({mutationFn:save});
+  const latestGame = useRef(game);
+  latestGame.current = game;
+  useEffect(() => { const timer=setTimeout(() => mutate({data:latestGame.current}),300); return () => clearTimeout(timer); }, [game.score, game.paused, game.sound, game.startLevel, game.startLines, !!game.piece, mutate]);
   const [size, setSize] = useState({ width: 1280, height: 1800 });
   const [ready, setReady] = useState(false);
   const [clock, setClock] = useState("00:00");
@@ -52,7 +66,8 @@ function Index() {
     <>
       <style>{capturedCSS}</style>
       <style>{`body { overflow:hidden; font:20px/1 "Helvetica Neue",Helvetica,Arial,sans-serif; } ._1pg0 { border:0; background:none; padding:0; font:inherit; cursor:pointer; touch-action:none; color:inherit; } ._1pg0:active i { transform:translateY(2px); } ._1pg0:focus-visible { outline:3px solid black; outline-offset:4px; } ._20Jp .AFTs { animation:tetris-dragon 1s steps(1) infinite; } @keyframes tetris-dragon { 0%,100% {background-position:0 -100px;} 50% {background-position:-100px -100px;} } @media (prefers-reduced-motion:reduce) { ._20Jp .AFTs {animation:none;} } @media (max-aspect-ratio:3/2) { ._2iIk { display:none; } }`}</style>
-      <div id="root" data-testid="tetris-ready" data-ready={ready} data-status={game.paused ? "paused" : game.piece ? "playing" : game.over ? "over" : "ready"} data-score={game.score}>
+      {saveError && <p role="status" className="save-warning">Your game could not be saved. Keep playing and try again.</p>}
+      <div id="root" data-testid="tetris-ready" data-ready={ready} data-status={game.paused ? "paused" : game.piece ? "playing" : game.over ? "over" : "ready"} data-score={game.score} data-sound={game.sound}>
         <div className="_3Lk6 bg-none [background-position:0%_0%] [background-size:auto_auto] [background-repeat:repeat] [background-origin:padding-box] [background-clip:border-box] [background-attachment:scroll] bg-[#efcc19] " style={appStyle}>
           <div className="_1fjB">
             <div className="_2OLA">
@@ -219,11 +234,11 @@ function Index() {
               <i className="bg-none [background-position:0%_0%] [background-size:auto_auto] [background-repeat:repeat] [background-origin:padding-box] [background-clip:border-box] [background-attachment:scroll] bg-[#dd1a1a]" />
               <span>Reset(R)</span>
             </button>
-            <button type="button" aria-label="Sound(S)" {...controls("sound")} className="_1pg0 oW6K text-[#111111] text-[16px] leading-[1.6] text-center whitespace-nowrap [top:0px]" style={{ left: "106px" }}>
+            <button type="button" aria-pressed={game.sound} aria-label="Sound(S)" {...controls("sound")} className="_1pg0 oW6K text-[#111111] text-[16px] leading-[1.6] text-center whitespace-nowrap [top:0px]" style={{ left: "106px" }}>
               <i className="bg-none [background-position:0%_0%] [background-size:auto_auto] [background-repeat:repeat] [background-origin:padding-box] [background-clip:border-box] [background-attachment:scroll] bg-[#2dc421]" />
               <span>Sound(S)</span>
             </button>
-            <button type="button" aria-label="Pause(P)" {...controls("pause")} className="_1pg0 oW6K text-[#111111] text-[16px] leading-[1.6] text-center whitespace-nowrap [top:0px]" style={{ left: "16px" }}>
+            <button type="button" aria-pressed={game.paused} aria-label="Pause(P)" {...controls("pause")} className="_1pg0 oW6K text-[#111111] text-[16px] leading-[1.6] text-center whitespace-nowrap [top:0px]" style={{ left: "16px" }}>
               <i className="bg-none [background-position:0%_0%] [background-size:auto_auto] [background-repeat:repeat] [background-origin:padding-box] [background-clip:border-box] [background-attachment:scroll] bg-[#2dc421]" />
               <span>Pause(P)</span>
             </button>

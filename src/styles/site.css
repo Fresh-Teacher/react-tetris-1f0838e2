@@ -296,3 +296,11 @@ body {
 }
 
 
+
+/* Restore source styles moved into utilities for the captured static cells. */
+._3Lk6 b { border:2px solid rgb(135,147,114); float:left; }
+._3Lk6 b.c { border-color:rgb(0,0,0); }
+._1deS p { clear:both; line-height:47px; white-space:nowrap; }
+.iHKP { float:right; font-size:14px; }
+.iHKP span { float:left; width:14px; overflow:hidden; }
+.save-warning { position:fixed; z-index:5; bottom:8px; left:8px; background:rgb(239,204,25); padding:8px; font-size:14px; }
