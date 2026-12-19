@@ -270,6 +270,7 @@ function Index() {
         data-ready={ready && wipe === null}
         data-status={game.paused ? "paused" : game.piece ? "playing" : game.over ? "over" : "ready"}
         data-score={game.score}
+        data-piece-y={game.piece?.y ?? "none"}
         data-sound={game.sound}
       >
         <div
