@@ -1,18 +1,59 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { act, initialGame, visibleBoard, SHAPES, SPEEDS, type Action } from "../lib/tetris";
+import audioAsset from "../lib/tetris-audio.asset.json";
 import capturedCSS from "../styles/site.css?raw";
 
 export const Route = createFileRoute("/")({
-  head: () => ({ meta: [{ title: "T E T R I S" }] }),
-  staticData: { importedDocument: { html: { "lang": "en" }, body: { "data-site-import-responsive-incomplete": "class-range-budget" } } },
+  head: () => ({ meta: [{ title: "T E T R I S" }, { name: "description", content: "The classic handheld Tetris game. Play with arrow keys or touch controls." }, { property: "og:title", content: "T E T R I S" }, { property: "og:description", content: "Play the classic handheld Tetris game." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Index,
 });
 
 function Index() {
+  const [game, setGame] = useState(initialGame);
+  const [size, setSize] = useState({ width: 1280, height: 1800 });
+  const [ready, setReady] = useState(false);
+  const [clock, setClock] = useState("00:00");
+  const context = useRef<AudioContext | null>(null);
+  const buffer = useRef<AudioBuffer | null>(null);
+  const held = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stopHeld = useCallback(() => { if (held.current) clearInterval(held.current); held.current = null; }, []);
+  const play = useCallback((action: Action) => {
+    if (!game.sound || action === "tick" || action === "sound" || action === "pause" || action === "reset") return;
+    if (!context.current) context.current = new AudioContext();
+    const ctx = context.current;
+    void ctx.resume();
+    const emit = (buf: AudioBuffer) => { const source = ctx.createBufferSource(); source.buffer = buf; source.connect(ctx.destination); const offset = action === "drop" ? 1.2558 : action === "rotate" ? 2.2471 : 2.9088; source.start(0, offset, action === "drop" ? 0.3546 : 0.1); };
+    if (buffer.current) emit(buffer.current);
+    else void fetch(audioAsset.url).then(r => r.arrayBuffer()).then(bytes => ctx.decodeAudioData(bytes)).then(buf => { buffer.current = buf; emit(buf); }).catch(() => {});
+  }, [game.sound]);
+  const send = useCallback((action: Action) => { play(action); setGame(g => act(g, action)); }, [play]);
+  useEffect(() => {
+    const resize = () => setSize({ width: window.innerWidth, height: window.innerHeight });
+    resize(); setReady(true);
+    window.addEventListener("resize", resize);
+    const clockTimer = setInterval(() => setClock(new Date().toLocaleTimeString("en-GB", {hour:"2-digit",minute:"2-digit"})), 1000);
+    return () => {window.removeEventListener("resize", resize); clearInterval(clockTimer); stopHeld();};
+  }, [stopHeld]);
+  useEffect(() => {
+    const keys: Record<string, Action> = { ArrowLeft:"left", ArrowRight:"right", ArrowUp:"rotate", ArrowDown:"down", " ":"drop", p:"pause", r:"reset", s:"sound" };
+    const down = (e: KeyboardEvent) => { const a = keys[e.key.toLowerCase()] ?? keys[e.key]; if (a && !e.metaKey && !e.ctrlKey) {e.preventDefault(); if (!e.repeat || ["left","right","down"].includes(a)) send(a);} };
+    const visibility = () => {if (document.hidden) {stopHeld();setGame(g => g.piece ? {...g, paused:true}:g);}};
+    window.addEventListener("keydown", down); document.addEventListener("visibilitychange", visibility);
+    return () => {window.removeEventListener("keydown", down);document.removeEventListener("visibilitychange", visibility);};
+  }, [send, stopHeld]);
+  useEffect(() => {if (!game.piece || game.paused) return; const timer = setInterval(() => setGame(g => act(g,"tick")), SPEEDS[game.level-1] ?? 800); return () => clearInterval(timer);}, [!!game.piece, game.paused, game.level]);
+  const controls = (action: Action) => ({ onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); stopHeld(); send(action); if (["left","right","down"].includes(action)) held.current = setInterval(() => send(action), action === "down" ? 60 : 140);}, onPointerUp: stopHeld, onPointerCancel: stopHeld, onLostPointerCapture: stopHeld, onClick: (e: React.MouseEvent<HTMLButtonElement>) => {if(e.detail === 0) send(action);} });
+  const scale = size.height / size.width < 1.5 ? size.height / 960 : size.width / 640;
+  const filling = size.height / size.width < 1.5 ? 0 : (size.height - 960 * scale) / scale / 3;
+  const appStyle = { transform: `scale(${scale})`, ...(filling ? { paddingTop: Math.floor(filling)+42, paddingBottom:Math.floor(filling), marginTop:Math.floor(-480-filling*1.5) } : {}) };
+  const numbers = (value: number, length = 6) => <div className="iHKP" aria-label={String(value)}>{String(value).padStart(length," ").split("").map((char,i) => <span className="bg" key={i} style={{backgroundPosition:`${char === " " ? -215 : -75-Number(char)*14}px -25px`}} />)}</div>;
   return (
     <>
       <style>{capturedCSS}</style>
-      <div id="root">
-        <div className="_3Lk6 bg-none [background-position:0%_0%] [background-size:auto_auto] [background-repeat:repeat] [background-origin:padding-box] [background-clip:border-box] [background-attachment:scroll] bg-[#efcc19] [transform:scale(0.9)]">
+      <style>{`body { overflow:hidden; font:20px/1 "Helvetica Neue",Helvetica,Arial,sans-serif; } ._1pg0 { border:0; background:none; padding:0; font:inherit; cursor:pointer; touch-action:none; color:inherit; } ._1pg0:active i { transform:translateY(2px); } ._1pg0:focus-visible { outline:3px solid black; outline-offset:4px; } ._20Jp .AFTs { animation:tetris-dragon 1s steps(1) infinite; } @keyframes tetris-dragon { 0%,100% {background-position:0 -100px;} 50% {background-position:-100px -100px;} } @media (prefers-reduced-motion:reduce) { ._20Jp .AFTs {animation:none;} } @media (max-aspect-ratio:3/2) { ._2iIk { display:none; } }`}</style>
+      <div id="root" data-testid="tetris-ready" data-ready={ready} data-status={game.paused ? "paused" : game.piece ? "playing" : game.over ? "over" : "ready"} data-score={game.score}>
+        <div className="_3Lk6 bg-none [background-position:0%_0%] [background-size:auto_auto] [background-repeat:repeat] [background-origin:padding-box] [background-clip:border-box] [background-attachment:scroll] bg-[#efcc19] " style={appStyle}>
           <div className="_1fjB">
             <div className="_2OLA">
               <div className="DOXx overflow-hidden">
@@ -127,344 +168,65 @@ function Index() {
             </div>
             <div className="_2iZA">
               <div className="_2lJh bg-none [background-position:0%_0%] [background-size:auto_auto] [background-repeat:repeat] [background-origin:padding-box] [background-clip:border-box] [background-attachment:scroll] bg-[#9ead86]">
-                <div className="_6pVK">
-                  <p className="w-[220px]">
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                  </p>
-                  <p className="w-[220px]">
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                  </p>
-                  <p className="w-[220px]">
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                  </p>
-                  <p className="w-[220px]">
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                  </p>
-                  <p className="w-[220px]">
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                  </p>
-                  <p className="w-[220px]">
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                  </p>
-                  <p className="w-[220px]">
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                  </p>
-                  <p className="w-[220px]">
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                  </p>
-                  <p className="w-[220px]">
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                  </p>
-                  <p className="w-[220px]">
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                  </p>
-                  <p className="w-[220px]">
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                  </p>
-                  <p className="w-[220px]">
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                  </p>
-                  <p className="w-[220px]">
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                  </p>
-                  <p className="w-[220px]">
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                  </p>
-                  <p className="w-[220px]">
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                  </p>
-                  <p className="w-[220px]">
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                  </p>
-                  <p className="w-[220px]">
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                  </p>
-                  <p className="w-[220px]">
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                  </p>
-                  <p className="w-[220px]">
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                  </p>
-                  <p className="w-[220px]">
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                    <b className="border-2 border-solid border-site-import-border float-left" />
-                  </p>
+                <div className="_6pVK" data-testid="game-board" aria-label="Tetris board">
+                  {visibleBoard(game).map((row,y) => <p className="w-[220px]" key={y}>{row.map((cell,x) => <b key={x} className={cell ? "c" : ""} data-filled={cell} />)}</p>)}
                 </div>
-                <div className="_20Jp overflow-hidden text-center block">
+                <div className="_20Jp overflow-hidden text-center" style={{ display: game.piece ? "none" : "block" }}>
                   <div className="bg AFTs _3j_b overflow-hidden" />
-                  <p className="left-0 tracking-[6px] leading-[1.4] w-full [font-family:initial] [text-shadow:rgba(255,255,255,0.35)_1px_1px_1px]">TETRIS</p>
+                  <p className="left-0 tracking-[6px] leading-[1.4] w-full [font-family:initial] [text-shadow:rgba(255,255,255,0.35)_1px_1px_1px]">{game.over ? "GAME OVER" : "TETRIS"}</p>
                 </div>
                 <div className="_1deS right-[15px]">
-                  <div>
-                    <p className="clear-both leading-[47px] whitespace-nowrap">Max</p>
-                    <div className="iHKP float-right text-[14px]">
-                      <span className="bg _2kln float-left overflow-hidden w-[14px]" />
-                      <span className="bg _2kln float-left overflow-hidden w-[14px]" />
-                      <span className="bg _2kln float-left overflow-hidden w-[14px]" />
-                      <span className="bg _2kln float-left overflow-hidden w-[14px]" />
-                      <span className="bg _2kln float-left overflow-hidden w-[14px]" />
-                      <span className="bg _2hru float-left overflow-hidden w-[14px]" />
-                    </div>
-                  </div>
-                  <p className="clear-both leading-[47px] whitespace-nowrap">Start Line</p>
-                  <div className="iHKP float-right text-[14px]">
-                    <span className="bg _2kln float-left overflow-hidden w-[14px]" />
-                    <span className="bg _2kln float-left overflow-hidden w-[14px]" />
-                    <span className="bg _2kln float-left overflow-hidden w-[14px]" />
-                    <span className="bg _2kln float-left overflow-hidden w-[14px]" />
-                    <span className="bg _2kln float-left overflow-hidden w-[14px]" />
-                    <span className="bg _2hru float-left overflow-hidden w-[14px]" />
-                  </div>
-                  <p className="clear-both leading-[47px] whitespace-nowrap">Level</p>
-                  <div className="iHKP float-right text-[14px]">
-                    <span className="bg _2B-l float-left overflow-hidden w-[14px]" />
-                  </div>
-                  <p className="clear-both leading-[47px] whitespace-nowrap">Next</p>
-                  <div className="_3Wmt">
-                    <div className="float-right">
-                      <b className="border-2 border-solid border-site-import-border float-left" />
-                      <b className="border-2 border-solid border-site-import-border float-left" />
-                      <b className="c border-2 border-solid border-site-import-border border-black! float-left" />
-                      <b className="border-2 border-solid border-site-import-border float-left" />
-                    </div>
-                    <div className="float-right">
-                      <b className="c border-2 border-solid border-site-import-border border-black! float-left" />
-                      <b className="c border-2 border-solid border-site-import-border border-black! float-left" />
-                      <b className="c border-2 border-solid border-site-import-border border-black! float-left" />
-                      <b className="border-2 border-solid border-site-import-border float-left" />
-                    </div>
-                  </div>
+                  <div><p>{game.piece ? "Score" : "Max"}</p>{numbers(game.piece ? game.score : game.max)}</div>
+                  <p>{game.piece ? "Cleans" : "Start Line"}</p>{numbers(game.piece ? game.lines : game.startLines)}
+                  <p>Level</p>{numbers(game.level,1)}
+                  <p>Next</p>
+                  <div className="_3Wmt">{Array.from({length:2},(_,y) => <div className="float-right" key={y}>{Array.from({length:4},(_,x) => <b key={x} className={SHAPES[game.next]?.[y]?.[x] ? "c" : ""}/>)}</div>)}</div>
                   <div className="_8hag">
-                    <div className="bg EHci overflow-hidden" />
-                    <div className="bg _37mu overflow-hidden" />
-                    <div className="iHKP float-right text-[14px]">
-                      <span className="bg _2B-l float-left overflow-hidden w-[14px]" />
-                      <span className="bg _3_Z_ float-left overflow-hidden w-[14px]" />
-                      <span className="bg hOfM float-left overflow-hidden w-[14px]" />
-                      <span className="bg _2V1K float-left overflow-hidden w-[14px]" />
-                      <span className="bg _2V1K float-left overflow-hidden w-[14px]" />
-                    </div>
+                    <div className="bg EHci" style={{backgroundPosition:game.sound ? "-150px -75px" : "-175px -75px"}} />
+                    <div className="bg _37mu" style={{backgroundPosition:game.paused ? "-75px -75px" : "-100px -75px"}} />
+                    <div className="iHKP" aria-label={clock}>{clock.split("").map((char,i) => <span className="bg" key={i} style={{backgroundPosition:char === ":" ? "-243px -25px" : `${-75-Number(char)*14}px -25px`}} />)}</div>
                   </div>
                 </div>
               </div>
             </div>
           </div>
-          <div className="J9SA" style={{ marginTop: "20px" }}>
-            <div className="_1pg0 _2TvZ text-[#111111] leading-[1.6] text-center whitespace-nowrap [top:0px]" style={{ left: "374px" }}>
+          <div className="J9SA" style={{ marginTop: 20 + filling }}>
+            <button type="button" aria-label="Rotation" {...controls("rotate")} className="_1pg0 _2TvZ text-[#111111] leading-[1.6] text-center whitespace-nowrap [top:0px]" style={{ left: "374px" }}>
               <i className="bg-none [background-position:0%_0%] [background-size:auto_auto] [background-repeat:repeat] [background-origin:padding-box] [background-clip:border-box] [background-attachment:scroll] bg-site-import-primary" />
               <em className="border-solid border-8 block left-1/2 absolute top-1/2 w-0 [border-color:transparent_transparent_rgb(17,17,17)] [border-image:none] [transform:translate(0px,_63px)_scale(1,_2)]" />
               <span className="left-[102px] absolute top-[5px]">Rotation</span>
-            </div>
-            <div className="_1pg0 _2TvZ text-[#111111] leading-[1.6] text-center whitespace-nowrap" style={{ top: "180px", left: "374px" }}>
+            </button>
+            <button type="button" aria-label="Down" {...controls("down")} className="_1pg0 _2TvZ text-[#111111] leading-[1.6] text-center whitespace-nowrap" style={{ top: "180px", left: "374px" }}>
               <i className="bg-none [background-position:0%_0%] [background-size:auto_auto] [background-repeat:repeat] [background-origin:padding-box] [background-clip:border-box] [background-attachment:scroll] bg-site-import-primary" />
               <em className="border-solid border-8 block left-1/2 absolute top-1/2 w-0 [border-color:transparent_transparent_rgb(17,17,17)] [border-image:none] [transform:translate(0px,_-71px)_rotate(180deg)_scale(1,_2)]" />
               <span>Down</span>
-            </div>
-            <div className="_1pg0 _2TvZ text-[#111111] leading-[1.6] text-center whitespace-nowrap" style={{ top: "90px", left: "284px" }}>
+            </button>
+            <button type="button" aria-label="Left" {...controls("left")} className="_1pg0 _2TvZ text-[#111111] leading-[1.6] text-center whitespace-nowrap" style={{ top: "90px", left: "284px" }}>
               <i className="bg-none [background-position:0%_0%] [background-size:auto_auto] [background-repeat:repeat] [background-origin:padding-box] [background-clip:border-box] [background-attachment:scroll] bg-site-import-primary" />
               <em className="border-solid border-8 block left-1/2 absolute top-1/2 w-0 [border-color:transparent_transparent_rgb(17,17,17)] [border-image:none] [transform:translate(60px,_-12px)_rotate(270deg)_scale(1,_2)]" />
               <span>Left</span>
-            </div>
-            <div className="_1pg0 _2TvZ text-[#111111] leading-[1.6] text-center whitespace-nowrap" style={{ top: "90px", left: "464px" }}>
+            </button>
+            <button type="button" aria-label="Right" {...controls("right")} className="_1pg0 _2TvZ text-[#111111] leading-[1.6] text-center whitespace-nowrap" style={{ top: "90px", left: "464px" }}>
               <i className="bg-none [background-position:0%_0%] [background-size:auto_auto] [background-repeat:repeat] [background-origin:padding-box] [background-clip:border-box] [background-attachment:scroll] bg-site-import-primary" />
               <em className="border-solid border-8 block left-1/2 absolute top-1/2 w-0 [border-color:transparent_transparent_rgb(17,17,17)] [border-image:none] [transform:translate(-60px,_-12px)_rotate(90deg)_scale(1,_2)]" />
               <span>Right</span>
-            </div>
-            <div className="_1pg0 p4fG text-[#111111] leading-[1.6] text-center whitespace-nowrap" style={{ top: "100px", left: "52px" }}>
+            </button>
+            <button type="button" aria-label="Drop (SPACE)" {...controls("drop")} className="_1pg0 p4fG text-[#111111] leading-[1.6] text-center whitespace-nowrap" style={{ top: "100px", left: "52px" }}>
               <i className="bg-none [background-position:0%_0%] [background-size:auto_auto] [background-repeat:repeat] [background-origin:padding-box] [background-clip:border-box] [background-attachment:scroll] bg-site-import-primary" />
               <span>Drop (SPACE)</span>
-            </div>
-            <div className="_1pg0 oW6K text-[#111111] text-[16px] leading-[1.6] text-center whitespace-nowrap [top:0px]" style={{ left: "196px" }}>
+            </button>
+            <button type="button" aria-label="Reset(R)" {...controls("reset")} className="_1pg0 oW6K text-[#111111] text-[16px] leading-[1.6] text-center whitespace-nowrap [top:0px]" style={{ left: "196px" }}>
               <i className="bg-none [background-position:0%_0%] [background-size:auto_auto] [background-repeat:repeat] [background-origin:padding-box] [background-clip:border-box] [background-attachment:scroll] bg-[#dd1a1a]" />
               <span>Reset(R)</span>
-            </div>
-            <div className="_1pg0 oW6K text-[#111111] text-[16px] leading-[1.6] text-center whitespace-nowrap [top:0px]" style={{ left: "106px" }}>
+            </button>
+            <button type="button" aria-label="Sound(S)" {...controls("sound")} className="_1pg0 oW6K text-[#111111] text-[16px] leading-[1.6] text-center whitespace-nowrap [top:0px]" style={{ left: "106px" }}>
               <i className="bg-none [background-position:0%_0%] [background-size:auto_auto] [background-repeat:repeat] [background-origin:padding-box] [background-clip:border-box] [background-attachment:scroll] bg-[#2dc421]" />
               <span>Sound(S)</span>
-            </div>
-            <div className="_1pg0 oW6K text-[#111111] text-[16px] leading-[1.6] text-center whitespace-nowrap [top:0px]" style={{ left: "16px" }}>
+            </button>
+            <button type="button" aria-label="Pause(P)" {...controls("pause")} className="_1pg0 oW6K text-[#111111] text-[16px] leading-[1.6] text-center whitespace-nowrap [top:0px]" style={{ left: "16px" }}>
               <i className="bg-none [background-position:0%_0%] [background-size:auto_auto] [background-repeat:repeat] [background-origin:padding-box] [background-clip:border-box] [background-attachment:scroll] bg-[#2dc421]" />
               <span>Pause(P)</span>
-            </div>
+            </button>
           </div>
           <div className="block">
             <div className="_2iIk bottom-[5%] leading-none right-auto text-center whitespace-nowrap">
