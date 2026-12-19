@@ -28,3 +28,5 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Keep the imported game markup in src/routes/index.tsx and pure gameplay rules in src/lib/tetris.ts; this preserves source styling while allowing deterministic rule tests.

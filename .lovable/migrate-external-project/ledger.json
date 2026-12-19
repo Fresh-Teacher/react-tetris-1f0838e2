@@ -1,0 +1,38 @@
+{
+  "source": "https://github.com/chvin/react-tetris",
+  "permission_confirmed": true,
+  "capabilities": [
+    {
+      "capability": "code and visuals",
+      "source": "repository and playable website",
+      "outcome": "import",
+      "status": "verified",
+      "next_action": null
+    },
+    {
+      "capability": "gameplay and audio",
+      "source": "src/control and src/unit/music.js",
+      "outcome": "port",
+      "status": "verified",
+      "next_action": null
+    },
+    {
+      "capability": "saved games and high scores",
+      "source": "src/unit/index.js localStorage",
+      "outcome": "migrated to private Cloud saves with secure browser-session cookie",
+      "status": "verified",
+      "next_action": null
+    },
+    {
+      "capability": "schema, accounts, providers, webhooks, schedules",
+      "source": "inspected source",
+      "outcome": "not present",
+      "status": "not_applicable",
+      "next_action": null
+    }
+  ],
+  "fidelity_notes": [
+    "Startup/reset board wipe and drop motion restored. Idle dinosaur sprite animation uses a simplified timing sequence.",
+    "Original alternating last-round score display is not reproduced."
+  ]
+}

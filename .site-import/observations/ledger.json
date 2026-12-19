@@ -1,0 +1,275 @@
+{
+  "route": "/",
+  "source": "https://chvin.github.io/react-tetris/?lan=en",
+  "observations": [
+    {
+      "route": "/",
+      "viewport": "1280x1800",
+      "scroll_container": "body",
+      "scroll_position": 0,
+      "trigger": "Drop (SPACE)",
+      "source_status": "passed",
+      "preview_status": "passed",
+      "expected": "Starts game; subsequent press locks current piece and awards points.",
+      "evidence": [
+        "source-desktop-ready.png",
+        "source-desktop-paused.png",
+        "preview-desktop-ready.png",
+        "preview-desktop-paused.png"
+      ]
+    },
+    {
+      "route": "/",
+      "viewport": "1280x1800",
+      "scroll_container": "body",
+      "scroll_position": 0,
+      "trigger": "Left",
+      "source_status": "passed",
+      "preview_status": "passed",
+      "expected": "Selects level before play, moves piece left during play.",
+      "evidence": [
+        "source-desktop-ready.png",
+        "source-desktop-paused.png",
+        "preview-desktop-ready.png",
+        "preview-desktop-paused.png"
+      ]
+    },
+    {
+      "route": "/",
+      "viewport": "1280x1800",
+      "scroll_container": "body",
+      "scroll_position": 0,
+      "trigger": "Right",
+      "source_status": "passed",
+      "preview_status": "passed",
+      "expected": "Selects level before play, moves piece right during play.",
+      "evidence": [
+        "source-desktop-ready.png",
+        "source-desktop-paused.png",
+        "preview-desktop-ready.png",
+        "preview-desktop-paused.png"
+      ]
+    },
+    {
+      "route": "/",
+      "viewport": "1280x1800",
+      "scroll_container": "body",
+      "scroll_position": 0,
+      "trigger": "Rotation",
+      "source_status": "passed",
+      "preview_status": "passed",
+      "expected": "Selects starting lines before play, rotates piece counter-clockwise during play.",
+      "evidence": [
+        "source-desktop-ready.png",
+        "source-desktop-paused.png",
+        "preview-desktop-ready.png",
+        "preview-desktop-paused.png"
+      ]
+    },
+    {
+      "route": "/",
+      "viewport": "1280x1800",
+      "scroll_container": "body",
+      "scroll_position": 0,
+      "trigger": "Down",
+      "source_status": "passed",
+      "preview_status": "passed",
+      "expected": "Selects starting lines before play, moves piece down during play.",
+      "evidence": [
+        "source-desktop-ready.png",
+        "source-desktop-paused.png",
+        "preview-desktop-ready.png",
+        "preview-desktop-paused.png"
+      ]
+    },
+    {
+      "route": "/",
+      "viewport": "1280x1800",
+      "scroll_container": "body",
+      "scroll_position": 0,
+      "trigger": "Pause(P)",
+      "source_status": "passed",
+      "preview_status": "passed",
+      "expected": "Starts or pauses/resumes game.",
+      "evidence": [
+        "source-desktop-ready.png",
+        "source-desktop-paused.png",
+        "preview-desktop-ready.png",
+        "preview-desktop-paused.png"
+      ]
+    },
+    {
+      "route": "/",
+      "viewport": "1280x1800",
+      "scroll_container": "body",
+      "scroll_position": 0,
+      "trigger": "Sound(S)",
+      "source_status": "passed",
+      "preview_status": "passed",
+      "expected": "Toggles sound.",
+      "evidence": [
+        "source-desktop-ready.png",
+        "source-desktop-paused.png",
+        "preview-desktop-ready.png",
+        "preview-desktop-paused.png"
+      ]
+    },
+    {
+      "route": "/",
+      "viewport": "1280x1800",
+      "scroll_container": "body",
+      "scroll_position": 0,
+      "trigger": "Reset(R)",
+      "source_status": "passed",
+      "preview_status": "passed",
+      "expected": "Resets active game.",
+      "evidence": [
+        "source-desktop-ready.png",
+        "source-desktop-paused.png",
+        "preview-desktop-ready.png",
+        "preview-desktop-paused.png"
+      ]
+    },
+    {
+      "route": "/",
+      "viewport": "360x643",
+      "scroll_container": "body",
+      "scroll_position": 0,
+      "trigger": "Drop (SPACE)",
+      "source_status": "passed",
+      "preview_status": "passed",
+      "expected": "Starts game; subsequent press locks current piece and awards points.",
+      "evidence": [
+        "source-phone-ready.png",
+        "source-phone-paused.png",
+        "preview-phone-ready.png",
+        "preview-phone-paused.png"
+      ]
+    },
+    {
+      "route": "/",
+      "viewport": "360x643",
+      "scroll_container": "body",
+      "scroll_position": 0,
+      "trigger": "Left",
+      "source_status": "passed",
+      "preview_status": "passed",
+      "expected": "Selects level before play, moves piece left during play.",
+      "evidence": [
+        "source-phone-ready.png",
+        "source-phone-paused.png",
+        "preview-phone-ready.png",
+        "preview-phone-paused.png"
+      ]
+    },
+    {
+      "route": "/",
+      "viewport": "360x643",
+      "scroll_container": "body",
+      "scroll_position": 0,
+      "trigger": "Right",
+      "source_status": "passed",
+      "preview_status": "passed",
+      "expected": "Selects level before play, moves piece right during play.",
+      "evidence": [
+        "source-phone-ready.png",
+        "source-phone-paused.png",
+        "preview-phone-ready.png",
+        "preview-phone-paused.png"
+      ]
+    },
+    {
+      "route": "/",
+      "viewport": "360x643",
+      "scroll_container": "body",
+      "scroll_position": 0,
+      "trigger": "Rotation",
+      "source_status": "passed",
+      "preview_status": "passed",
+      "expected": "Selects starting lines before play, rotates piece counter-clockwise during play.",
+      "evidence": [
+        "source-phone-ready.png",
+        "source-phone-paused.png",
+        "preview-phone-ready.png",
+        "preview-phone-paused.png"
+      ]
+    },
+    {
+      "route": "/",
+      "viewport": "360x643",
+      "scroll_container": "body",
+      "scroll_position": 0,
+      "trigger": "Down",
+      "source_status": "passed",
+      "preview_status": "passed",
+      "expected": "Selects starting lines before play, moves piece down during play.",
+      "evidence": [
+        "source-phone-ready.png",
+        "source-phone-paused.png",
+        "preview-phone-ready.png",
+        "preview-phone-paused.png"
+      ]
+    },
+    {
+      "route": "/",
+      "viewport": "360x643",
+      "scroll_container": "body",
+      "scroll_position": 0,
+      "trigger": "Pause(P)",
+      "source_status": "passed",
+      "preview_status": "passed",
+      "expected": "Starts or pauses/resumes game.",
+      "evidence": [
+        "source-phone-ready.png",
+        "source-phone-paused.png",
+        "preview-phone-ready.png",
+        "preview-phone-paused.png"
+      ]
+    },
+    {
+      "route": "/",
+      "viewport": "360x643",
+      "scroll_container": "body",
+      "scroll_position": 0,
+      "trigger": "Sound(S)",
+      "source_status": "passed",
+      "preview_status": "passed",
+      "expected": "Toggles sound.",
+      "evidence": [
+        "source-phone-ready.png",
+        "source-phone-paused.png",
+        "preview-phone-ready.png",
+        "preview-phone-paused.png"
+      ]
+    },
+    {
+      "route": "/",
+      "viewport": "360x643",
+      "scroll_container": "body",
+      "scroll_position": 0,
+      "trigger": "Reset(R)",
+      "source_status": "passed",
+      "preview_status": "passed",
+      "expected": "Resets active game.",
+      "evidence": [
+        "source-phone-ready.png",
+        "source-phone-paused.png",
+        "preview-phone-ready.png",
+        "preview-phone-paused.png"
+      ]
+    }
+  ],
+  "motion_notes": [
+    "Startup/reset board wipe and drop motion restored. Idle dinosaur sprite animation uses a simplified timing sequence.",
+    "Original alternating last-round score display is not reproduced."
+  ],
+  "media": [
+    "Original sprite sheet and original sound-effect audio preserved."
+  ],
+  "verification": [
+    "Desktop 1280x1800 and phone 360x643 controls passed.",
+    "Automatic falling, keyboard inputs, real touch taps, saved game reload and private session isolation passed.",
+    "Audio buffer playback exercised.",
+    "17 gameplay rule tests and one routing test passed."
+  ]
+}
