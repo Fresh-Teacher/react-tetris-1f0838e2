@@ -6,25 +6,29 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { act, blank, initialGame, visibleBoard, SHAPES, SPEEDS, type Action } from "../lib/tetris";
 import audioAsset from "../lib/tetris-audio.asset.json";
 import capturedCSS from "../styles/site.css?raw";
+import { ArcadePortal } from "../components/arcade-portal";
+import { z } from "zod";
 
 const savedGameOptions = () =>
   queryOptions({ queryKey: ["tetris-game"], queryFn: () => loadGame(), staleTime: Infinity });
 
 export const Route = createFileRoute("/")({
-  head: () => ({
+  validateSearch: z.object({ game: z.string().optional(), play: z.string().optional(), q: z.string().optional(), category: z.string().optional() }),
+  loaderDeps: ({ search }) => ({ game: search.game }),
+  head: ({ match }) => ({
     meta: [
-      { title: "T E T R I S" },
+      { title: match.search.game === "tetris" ? "T E T R I S" : "Sidequest — Your next play starts here" },
       {
         name: "description",
-        content: "The classic handheld Tetris game. Play with arrow keys or touch controls.",
+        content: "Your little escape. Play classic Tetris in the Sidequest arcade, right in your browser.",
       },
-      { property: "og:title", content: "T E T R I S" },
-      { property: "og:description", content: "Play the classic handheld Tetris game." },
+      { property: "og:title", content: "Sidequest Arcade" },
+      { property: "og:description", content: "Take a little break. Play classic Tetris right in your browser." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(savedGameOptions()),
+  loader: ({ context, deps }) => deps.game === "tetris" ? context.queryClient.ensureQueryData(savedGameOptions()) : null,
   component: Index,
   errorComponent: ({ reset }) => (
     <main style={{ padding: 24 }}>
@@ -36,6 +40,11 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const search = Route.useSearch();
+  return search.game === "tetris" ? <TetrisGame /> : <ArcadePortal />;
+}
+
+function TetrisGame() {
   const { data: saved } = useSuspenseQuery(savedGameOptions());
   const [game, setGame] = useState(() => saved ?? initialGame());
   const save = useServerFn(saveGame);

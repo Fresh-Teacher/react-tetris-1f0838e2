@@ -30,3 +30,4 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - Keep the imported game markup in src/routes/index.tsx and pure gameplay rules in src/lib/tetris.ts; this preserves source styling while allowing deterministic rule tests.
+- Render the arcade at / and the unchanged Tetris player at /?game=tetris; isolate imported game styles inside its iframe to preserve both designs.
