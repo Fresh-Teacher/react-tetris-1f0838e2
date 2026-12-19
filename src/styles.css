@@ -237,3 +237,29 @@ body:has(.arcade-shell) { background: var(--arcade-background); color: var(--arc
 @media(max-width:1100px) { .arcade-sidebar { width:190px; padding:28px 15px; }.arcade-main { margin-left:190px; }.arcade-content { padding:32px 28px 0; }.arcade-topbar { padding:0 28px; }.featured-game>.block-art { right:-90px; transform:scale(.85) rotate(-12deg); }.feature-copy { padding:28px; }.feature-copy h2 { font-size:37px; }.feature-badge { font-size:7px; }.library-note { display:none; }.block-art-small { right:-70px; }.how-to { padding:22px; } }
 @media(max-width:760px) { .arcade-sidebar { position:static; width:auto; padding:18px 21px; flex-direction:row; align-items:center; justify-content:space-between; border-right:0; border-bottom:1px solid var(--arcade-line); }.arcade-brand { font-size:23px; }.arcade-sidebar>nav:first-of-type { display:flex; }.arcade-sidebar>nav:first-of-type button { width:auto; margin:0; padding:9px; font-size:0; }.arcade-sidebar>nav:first-of-type svg { width:20px; }.arcade-sidebar .nav-dot,.arcade-sidebar small,.arcade-sidebar>nav:nth-of-type(2),.nav-caption,.sidebar-divider,.sidebar-note,.sidebar-bottom { display:none; }.arcade-main { margin:0; }.arcade-topbar { height:70px; padding:12px 21px; }.topbar-label { display:none; }.arcade-search { width:100%; }.arcade-content { padding:29px 21px 0; }.page-intro h1 { font-size:39px; letter-spacing:-1.7px; }.page-intro p { max-width:260px; font-size:12px; }.intro-doodle { font-size:57px; margin-right:0; }.page-intro { gap:10px; margin-bottom:25px; }.eyebrow { font-size:8px; }.featured-game { min-height:520px; }.feature-copy { width:100%; padding:25px; }.feature-copy h2 { font-size:37px; margin:18px 0 12px; }.feature-copy p { max-width:240px; }.featured-game>.block-art { top:275px; right:-22px; transform:scale(.63) rotate(-12deg); transform-origin:top right; }.feature-number { bottom:15px; right:18px; }.feature-meta { gap:10px; font-size:7px; }.quick-benefits { gap:13px; justify-content:space-between; padding:18px 0; font-size:8px; }.quick-benefits svg { width:13px; }.quick-benefits span { gap:4px; }.game-library { padding-top:21px; }.section-heading h2 { font-size:26px; }.category-tabs { gap:6px; margin:20px 0; }.category-tabs button { padding:7px 11px; font-size:10px; }.library-layout { grid-template-columns:1fr; gap:20px; }.game-card-cover { height:230px; }.block-art-small { right:-55px; }.how-to { padding:24px; }.closing-note { margin:25px 0; padding:22px; align-items:flex-start; flex-direction:column; gap:17px; }.closing-note h3 { font-size:15px; }.closing-spark { font-size:34px; }.closing-note button { margin-left:55px; }.arcade-footer { flex-direction:column; gap:15px; }.arcade-footer small { margin-left:11px; }.arcade-dialog { padding:15px; }.embedded-player { height:65vh; } }
 @media(prefers-reduced-motion:reduce) { .arcade-shell { scroll-behavior:auto; } }
+
+/* Edge-to-edge phone player; reserve only the title and fullscreen toolbar. */
+@media (max-width: 760px) {
+  .arcade-dialog {
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: 100dvh;
+    transform: none;
+    translate: none;
+    border: 0;
+    border-radius: 0;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    overflow: hidden;
+  }
+  .arcade-dialog .player-title { flex: 0 0 48px; display: flex; align-items: center; margin: 0; padding: 0 16px; }
+  .arcade-dialog .player-description, .arcade-dialog .standalone-link { display: none; }
+  .arcade-dialog .embedded-player { flex: 1; min-height: 0; height: auto; border-radius: 0; }
+  .arcade-dialog .embedded-player iframe { display: block; }
+  .arcade-dialog > p[role="status"] { flex-shrink: 0; margin: 0; padding: 8px 16px; font-size: 12px; }
+  .arcade-dialog .fullscreen-button { min-height: 34px; }
+}
