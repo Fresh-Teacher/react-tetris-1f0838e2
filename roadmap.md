@@ -1,4 +1,6 @@
 # Current work
-- Restore the original Tetris appearance and playable keyboard/touch controls.
-- Compare desktop and phone layouts; verify game actions and scoring tests.
-- Saved-game persistence: not yet connected.
+- Playable Tetris import, keyboard and touch controls: verified.
+- Original desktop/phone appearance and sound assets: verified.
+- Private saved-game restoration and gameplay tests: verified.
+
+Fidelity notes: idle sprite timing is simplified; original alternating last-round score display is not reproduced.
