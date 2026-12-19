@@ -5,7 +5,7 @@ import type { Game } from "./tetris";
 const shape = z.array(z.array(z.number().int().min(0).max(1)).min(1).max(4)).min(1).max(4);
 export const gameSchema = z.object({
  board:z.array(z.array(z.number().int().min(0).max(1)).length(10)).length(20),
- piece:z.object({shape,x:z.number().int().min(0).max(9),y:z.number().int().min(-4).max(19)}).nullable(),
+ piece:z.object({shape,type:z.number().int().min(0).max(6).optional(),rotation:z.number().int().min(0).max(3).optional(),x:z.number().int().min(0).max(9),y:z.number().int().min(-4).max(19)}).nullable(),
  next:z.number().int().min(0).max(6),score:z.number().int().min(0).max(999999),max:z.number().int().min(0).max(999999),lines:z.number().int().min(0),level:z.number().int().min(1).max(6),startLevel:z.number().int().min(1).max(6),startLines:z.number().int().min(0).max(10),paused:z.boolean(),sound:z.boolean(),over:z.boolean()
 });
 function sessionId(create:boolean) {

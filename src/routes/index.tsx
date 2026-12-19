@@ -28,6 +28,15 @@ function Index() {
   const [size, setSize] = useState({ width: 1280, height: 1800 });
   const [ready, setReady] = useState(false);
   const [clock, setClock] = useState("00:00");
+  const [wipe, setWipe] = useState<number | null>(saved?.piece ? null : 0);
+  const [resetSequence, setResetSequence] = useState(0);
+  useEffect(() => {
+    if (game.piece) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {setWipe(null); return;}
+    setWipe(0); let step=0;
+    const timer=setInterval(() => {step++; if(step>39) {clearInterval(timer);setWipe(null);} else setWipe(step);},40);
+    return () => clearInterval(timer);
+  }, [game.over, resetSequence]);
   const context = useRef<AudioContext | null>(null);
   const buffer = useRef<AudioBuffer | null>(null);
   const held = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -41,7 +50,7 @@ function Index() {
     if (buffer.current) emit(buffer.current);
     else void fetch(audioAsset.url).then(r => r.arrayBuffer()).then(bytes => ctx.decodeAudioData(bytes)).then(buf => { buffer.current = buf; emit(buf); }).catch(() => {});
   }, [game.sound]);
-  const send = useCallback((action: Action) => { play(action); setGame(g => act(g, action)); }, [play]);
+  const send = useCallback((action: Action) => { if(wipe !== null) return; play(action); if(action === "reset")setResetSequence(n=>n+1); setGame(g => act(g, action)); }, [play, wipe]);
   useEffect(() => {
     const resize = () => setSize({ width: window.innerWidth, height: window.innerHeight });
     resize(); setReady(true);
@@ -57,7 +66,7 @@ function Index() {
     return () => {window.removeEventListener("keydown", down);document.removeEventListener("visibilitychange", visibility);};
   }, [send, stopHeld]);
   useEffect(() => {if (!game.piece || game.paused) return; const timer = setInterval(() => setGame(g => act(g,"tick")), SPEEDS[game.level-1] ?? 800); return () => clearInterval(timer);}, [!!game.piece, game.paused, game.level]);
-  const controls = (action: Action) => ({ onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); stopHeld(); send(action); if (["left","right","down"].includes(action)) held.current = setInterval(() => send(action), action === "down" ? 60 : 140);}, onPointerUp: stopHeld, onPointerCancel: stopHeld, onLostPointerCapture: stopHeld, onClick: (e: React.MouseEvent<HTMLButtonElement>) => {if(e.detail === 0) send(action);} });
+  const controls = (action: Action) => ({ disabled: wipe !== null, onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); stopHeld(); send(action); if (["left","right","down"].includes(action)) held.current = setInterval(() => send(action), action === "down" ? 60 : 140);}, onPointerUp: stopHeld, onPointerCancel: stopHeld, onLostPointerCapture: stopHeld, onClick: (e: React.MouseEvent<HTMLButtonElement>) => {if(e.detail === 0) send(action);} });
   const scale = size.height / size.width < 1.5 ? size.height / 960 : size.width / 640;
   const filling = size.height / size.width < 1.5 ? 0 : (size.height - 960 * scale) / scale / 3;
   const appStyle = { transform: `scale(${scale})`, ...(filling ? { paddingTop: Math.floor(filling)+42, paddingBottom:Math.floor(filling), marginTop:Math.floor(-480-filling*1.5) } : {}) };
@@ -65,9 +74,9 @@ function Index() {
   return (
     <>
       <style>{capturedCSS}</style>
-      <style>{`body { overflow:hidden; font:20px/1 "Helvetica Neue",Helvetica,Arial,sans-serif; } ._1pg0 { border:0; background:none; padding:0; font:inherit; cursor:pointer; touch-action:none; color:inherit; } ._1pg0:active i { transform:translateY(2px); } ._1pg0:focus-visible { outline:3px solid black; outline-offset:4px; } ._20Jp .AFTs { animation:tetris-dragon 1s steps(1) infinite; } @keyframes tetris-dragon { 0%,100% {background-position:0 -100px;} 50% {background-position:-100px -100px;} } @media (prefers-reduced-motion:reduce) { ._20Jp .AFTs {animation:none;} } @media (max-aspect-ratio:3/2) { ._2iIk { display:none; } }`}</style>
+      <style>{`body { overflow:hidden; font:20px/1 "Helvetica Neue",Helvetica,Arial,sans-serif; } ._1pg0 { border:0; background:none; padding:0; font:inherit; cursor:pointer; touch-action:none; color:inherit; } ._1pg0:disabled {opacity:1;} ._1pg0:active i { transform:translateY(2px); } ._1pg0:focus-visible { outline:3px solid black; outline-offset:4px; } ._20Jp .AFTs { animation:tetris-dragon 12s steps(1) infinite; } @keyframes tetris-dragon { 0%,100% {background-position:0 -100px;} 10%,22% {background-position:-100px -100px;} 24%,28%,32%,36%,40%,44%,48%,52% {background-position:-300px -100px;} 26%,30%,34%,38%,42%,46%,50%,54% {background-position:-200px -100px;} 56% {background-position:0 -100px;transform:scaleX(-1);} 90% {transform:scaleX(1);} } @media (prefers-reduced-motion:reduce) { ._20Jp .AFTs {animation:none;} } @media (max-aspect-ratio:3/2) { ._2iIk { display:none; } }`}</style>
       {saveError && <p role="status" className="save-warning">Your game could not be saved. Keep playing and try again.</p>}
-      <div id="root" data-testid="tetris-ready" data-ready={ready} data-status={game.paused ? "paused" : game.piece ? "playing" : game.over ? "over" : "ready"} data-score={game.score} data-sound={game.sound}>
+      <div id="root" data-testid="tetris-ready" data-ready={ready && wipe === null} data-status={game.paused ? "paused" : game.piece ? "playing" : game.over ? "over" : "ready"} data-score={game.score} data-sound={game.sound}>
         <div className="_3Lk6 bg-none [background-position:0%_0%] [background-size:auto_auto] [background-repeat:repeat] [background-origin:padding-box] [background-clip:border-box] [background-attachment:scroll] bg-[#efcc19] " style={appStyle}>
           <div className="_1fjB">
             <div className="_2OLA">
@@ -184,14 +193,14 @@ function Index() {
             <div className="_2iZA">
               <div className="_2lJh bg-none [background-position:0%_0%] [background-size:auto_auto] [background-repeat:repeat] [background-origin:padding-box] [background-clip:border-box] [background-attachment:scroll] bg-[#9ead86]">
                 <div className="_6pVK" data-testid="game-board" aria-label="Tetris board">
-                  {visibleBoard(game).map((row,y) => <p className="w-[220px]" key={y}>{row.map((cell,x) => <b key={x} className={cell ? "c" : ""} data-filled={cell} />)}</p>)}
+                  {(wipe === null ? visibleBoard(game) : Array.from({length:20},(_,y) => Array<number>(10).fill(wipe < 20 ? +(y >= 19-wipe) : +(y > wipe-20)))).map((row,y) => <p className="w-[220px]" key={y}>{row.map((cell,x) => <b key={x} className={cell ? "c" : ""} data-filled={cell} />)}</p>)}
                 </div>
-                <div className="_20Jp overflow-hidden text-center" style={{ display: game.piece ? "none" : "block" }}>
+                <div className="_20Jp overflow-hidden text-center" style={{ display: game.piece || wipe !== null ? "none" : "block" }}>
                   <div className="bg AFTs _3j_b overflow-hidden" />
                   <p className="left-0 tracking-[6px] leading-[1.4] w-full [font-family:initial] [text-shadow:rgba(255,255,255,0.35)_1px_1px_1px]">{game.over ? "GAME OVER" : "TETRIS"}</p>
                 </div>
                 <div className="_1deS right-[15px]">
-                  <div><p>{game.piece ? "Score" : "Max"}</p>{numbers(game.piece ? game.score : game.max)}</div>
+                  <div><p>{game.piece && game.score < game.max ? "Score" : "Max"}</p>{numbers(game.piece ? game.score : game.max)}</div>
                   <p>{game.piece ? "Cleans" : "Start Line"}</p>{numbers(game.piece ? game.lines : game.startLines)}
                   <p>Level</p>{numbers(game.level,1)}
                   <p>Next</p>

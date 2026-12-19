@@ -1,13 +1,13 @@
 export const SHAPES: number[][][] = [ [[1,1,1,1]], [[0,0,1],[1,1,1]], [[1,0,0],[1,1,1]], [[1,1,0],[0,1,1]], [[0,1,1],[1,1,0]], [[1,1],[1,1]], [[0,1,0],[1,1,1]] ];
 export const SPEEDS = [800,650,500,370,250,160];
-export type Piece = {shape:number[][]; x:number; y:number};
+export type Piece = {shape:number[][]; x:number; y:number; type?:number | undefined; rotation?:number | undefined};
 export type Game = {board:number[][]; piece:Piece|null; next:number; score:number; max:number; lines:number; level:number; startLevel:number; startLines:number; paused:boolean; sound:boolean; over:boolean};
 export const blank = () => Array.from({length:20},()=>Array<number>(10).fill(0));
 export const initialGame = ():Game => ({board:blank(),piece:null,next:6,score:0,max:0,lines:0,level:1,startLevel:1,startLines:0,paused:false,sound:true,over:false});
 export const randomType = () => Math.floor(Math.random()*SHAPES.length);
-export const spawn = (type:number):Piece => ({shape:SHAPES[type] ?? SHAPES[0]!,x:4,y:-1});
+export const spawn = (type:number):Piece => ({shape:SHAPES[type] ?? SHAPES[0]!,x:type===0?3:4,y:type===0?0:-1,type,rotation:0});
 export function fits(board:number[][],p:Piece) {return p.shape.every((row,dy)=>row.every((cell,dx)=>!cell || (p.x+dx>=0 && p.x+dx<10 && p.y+dy<20 && (p.y+dy<0 || !board[p.y+dy]?.[p.x+dx]))));}
-export function rotate(shape:number[][]) {return (shape[0]??[]).map((_,x)=>shape.map(row=>row[x]??0).reverse());}
+export function rotate(shape:number[][]) {return (shape[0]??[]).map((_,x)=>shape.map(row=>row[(shape[0]?.length??1)-1-x]??0));}
 export function clearRows(board:number[][]) { const remaining=board.filter(row=>!row.every(Boolean)); const count=20-remaining.length; return {board:[...Array.from({length:count},()=>Array<number>(10).fill(0)),...remaining],count}; }
 export function lock(g:Game):Game {
  if(!g.piece)return g;
@@ -28,7 +28,9 @@ export function act(g:Game,a:Action):Game {
  if(g.paused)return a==='tick'?g:{...g,paused:false};
  const p=g.piece;
  if(a==='drop'){let bottom=p;while(fits(g.board,{...bottom,y:bottom.y+1}))bottom={...bottom,y:bottom.y+1};return lock({...g,piece:bottom});}
- const candidate = a==='rotate'?{...p,shape:rotate(p.shape)}:a==='left'||a==='right'?{...p,x:p.x+(a==='left'?-1:1)}:{...p,y:p.y+1};
+ const origins: Record<number,number[][]> = {0:[[-1,1],[1,-1]],6:[[0,0],[1,0],[-1,1],[0,-1]]};
+ const offsets=origins[p.type??-1]??[[0,0]], origin=offsets[p.rotation??0]??[0,0];
+ const candidate = a==='rotate'?{...p,shape:rotate(p.shape),y:p.y+(origin[0]??0),x:p.x+(origin[1]??0),rotation:((p.rotation??0)+1)%offsets.length}:a==='left'||a==='right'?{...p,x:p.x+(a==='left'?-1:1)}:{...p,y:p.y+1};
  return fits(g.board,candidate)?{...g,piece:candidate}:(a==='down'||a==='tick'?lock(g):g);
 }
 export function visibleBoard(g:Game) {const board=g.board.map(row=>[...row]);g.piece?.shape.forEach((row,dy)=>row.forEach((cell,dx)=>{if(cell&&g.piece){const line=board[g.piece.y+dy];if(line)line[g.piece.x+dx]=1;}}));return board;}

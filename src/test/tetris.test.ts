@@ -13,3 +13,8 @@ describe("Imported Tetris rules", () => {
  it("ends when locked blocks reach the top row",()=>{expect(lock({...initialGame(),piece:{shape:[[1]],x:0,y:0}}).over).toBe(true);});
  it("rotation returns to its original shape after four turns",()=>{const shape=[[0,1,0],[1,1,1]];expect(rotate(rotate(rotate(rotate(shape))))).toEqual(shape);});
 });
+
+describe("Source piece geometry",()=>{
+ it("spawns the I piece at row 0 and column 3",()=>{expect(spawn(0)).toMatchObject({x:3,y:0});});
+ it("rotates counter-clockwise with the source T-piece origin offsets",()=>{const first=act({...initialGame(),piece:{...spawn(6),y:5}},"rotate");expect(first.piece?.shape).toEqual([[0,1],[1,1],[0,1]]);const second=act(first,"rotate");expect(second.piece).toMatchObject({y:6,x:4});});
+});
