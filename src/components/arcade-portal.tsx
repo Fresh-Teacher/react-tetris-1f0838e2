@@ -1,6 +1,6 @@
 import { getRouteApi, Link, useHydrated } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Blocks, Check, ChevronRight, Compass, Gamepad2, Grid2X2, Maximize2, Play, Search, Sparkles, Zap } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Blocks, Check, Compass, Gamepad2, Grid2X2, Maximize2, Play, Search, Sparkles, Zap } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "./ui/dialog";
 import { filterGames } from "../lib/arcade";
 
@@ -50,7 +50,7 @@ export function ArcadePortal() {
       <span className="sidebar-bottom"><span className="status-dot"/>Good games. Good times.</span>
     </aside>
     <div className="arcade-main">
-      <header className="arcade-topbar"><span className="topbar-label">A little break from the everyday.</span><label className="arcade-search"><Search size={18}/><input aria-label="Search games" placeholder="Find your next game…" value={q} onChange={e => void navigate({ search: prev => ({ ...prev, q: e.target.value || undefined }), replace: true })}/><kbd>/</kbd></label></header>
+      <header className="arcade-topbar"><span className="topbar-label">A little break from the everyday.</span><label className="arcade-search"><Search size={18}/><input aria-label="Search games" placeholder="Find your next game…" value={q} onChange={e => void navigate({ search: prev => ({ ...prev, q: e.target.value || undefined }), replace: true })}/></label></header>
       <main className="arcade-content">
         <div className="page-intro"><div><div className="eyebrow"><span className="status-dot"/>THE ARCADE IS OPEN</div><h1>Your next play<br/>starts here<span>.</span></h1><p>No downloads. No sign-ups. Just one more round.</p></div><span className="intro-doodle" aria-hidden="true">✳</span></div>
         <section className="featured-game" aria-labelledby="featured-title"><div className="feature-copy"><span className="feature-badge"><Sparkles size={13}/>THE CLASSIC THAT NEVER GETS OLD</span><h2 id="featured-title">Small blocks.<br/>Big obsession.</h2><p>Meet Tetris. The original “just one more<br className="desktop-break"/> game” game. Ready to find your flow?</p><button className="primary-play" onClick={openGame}><Play size={17} fill="currentColor"/>Let’s play<ArrowUpRight size={18}/></button><div className="feature-meta"><span>PUZZLE</span><span>CLASSIC</span><span>KEYBOARD + TOUCH</span></div></div><BlockArt/><span className="feature-number">01 / THE ORIGINALS</span></section>
